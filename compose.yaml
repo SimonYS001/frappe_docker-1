@@ -15,6 +15,8 @@ x-backend-defaults: &backend_defaults
   <<: [*depends_on_configurator, *customizable_image]
   volumes:
     - sites:/home/frappe/frappe-bench/sites
+    - apps:/home/frappe/frappe-bench/apps
+    - assets:/home/frappe/frappe-bench/sites/assets
 
 services:
   configurator:
@@ -62,6 +64,8 @@ services:
       CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE:-50m}
     volumes:
       - sites:/home/frappe/frappe-bench/sites
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
     depends_on:
       - backend
       - websocket
@@ -74,6 +78,8 @@ services:
       - /home/frappe/frappe-bench/apps/frappe/socketio.js
     volumes:
       - sites:/home/frappe/frappe-bench/sites
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
 
   queue-short:
     <<: *backend_defaults
@@ -93,3 +99,5 @@ services:
 # ERPNext requires local assets access (Frappe does not)
 volumes:
   sites:
+  apps:
+  assets:

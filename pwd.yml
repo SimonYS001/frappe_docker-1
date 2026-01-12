@@ -9,6 +9,8 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
     environment:
       DB_HOST: db
       DB_PORT: "3306"
@@ -122,6 +124,8 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
     ports:
       - "8080:8080"
 
@@ -140,6 +144,8 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
     environment:
       FRAPPE_REDIS_CACHE: redis://redis-cache:6379
       FRAPPE_REDIS_QUEUE: redis://redis-queue:6379
@@ -159,6 +165,8 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
     environment:
       FRAPPE_REDIS_CACHE: redis://redis-cache:6379
       FRAPPE_REDIS_QUEUE: redis://redis-queue:6379
@@ -194,6 +202,8 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
 
   websocket:
     image: frappe/erpnext:v15.94.1
@@ -211,12 +221,16 @@ services:
     volumes:
       - sites:/home/frappe/frappe-bench/sites
       - logs:/home/frappe/frappe-bench/logs
+      - apps:/home/frappe/frappe-bench/apps
+      - assets:/home/frappe/frappe-bench/sites/assets
 
 volumes:
   db-data:
   redis-queue-data:
   sites:
   logs:
+  apps:
+  assets:
 
 networks:
   frappe_network:

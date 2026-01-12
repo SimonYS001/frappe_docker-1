@@ -1,0 +1,143 @@
+x-customizable-image: &customizable_image
+  image: ${CUSTOM_IMAGE:-frappe/erpnext}:${CUSTOM_TAG:-$ERPNEXT_VERSION}
+  pull_policy: ${PULL_POLICY:-missing}
+  restart: ${RESTART_POLICY:-unless-stopped}
+
+x-depends-on-configurator: &depends_on_configurator
+  depends_on:
+    configurator:
+      condition: service_completed_successfully
+
+x-backend-defaults: &backend_defaults
+  <<: [*depends_on_configurator, *customizable_image]
+  volumes:
+    # 开发环境：挂载本地代码目录实现热重载（等创建应用后再启用）
+    # - ./custom_apps:/home/frappe/frappe-bench/apps/custom_apps:cached
+    - sites-dev:/home/frappe/frappe-bench/sites
+    - apps-dev:/home/frappe/frappe-bench/apps
+    - assets-dev:/home/frappe/frappe-bench/sites/assets
+
+services:
+  configurator:
+    <<: *backend_defaults
+    platform: linux/amd64
+    container_name: frappe-dev-configurator
+    entrypoint:
+      - bash
+      - -c
+    command:
+      - >
+        ls -1 apps > sites/apps.txt;
+        bench set-config -g db_host $$DB_HOST;
+        bench set-config -gp db_port $$DB_PORT;
+        bench set-config -g redis_cache "redis://$$REDIS_CACHE";
+        bench set-config -g redis_queue "redis://$$REDIS_QUEUE";
+        bench set-config -g redis_socketio "redis://$$REDIS_QUEUE";
+        bench set-config -gp socketio_port $$SOCKETIO_PORT;
+        bench set-config -g developer_mode 1;
+    environment:
+      DB_HOST: ${DB_HOST:-frappe_docker-db-1}
+      DB_PORT: ${DB_PORT:-3306}
+      REDIS_CACHE: ${REDIS_CACHE:-frappe_docker-redis-cache-1:6379}
+      REDIS_QUEUE: ${REDIS_QUEUE:-frappe_docker-redis-queue-1:6379}
+      SOCKETIO_PORT: 9000
+    depends_on: {}
+    restart: on-failure
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+  backend:
+    <<: *backend_defaults
+    platform: linux/amd64
+    container_name: frappe-dev-backend
+    environment:
+      DEVELOPER_MODE: 1
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+  frontend:
+    <<: *customizable_image
+    platform: linux/amd64
+    container_name: frappe-dev-frontend
+    command:
+      - nginx-entrypoint.sh
+    environment:
+      BACKEND: frappe-dev-backend:8000
+      SOCKETIO: frappe-dev-websocket:9000
+      FRAPPE_SITE_NAME_HEADER: ${FRAPPE_SITE_NAME_HEADER:-$$host}
+      UPSTREAM_REAL_IP_ADDRESS: ${UPSTREAM_REAL_IP_ADDRESS:-127.0.0.1}
+      UPSTREAM_REAL_IP_HEADER: ${UPSTREAM_REAL_IP_HEADER:-X-Forwarded-For}
+      UPSTREAM_REAL_IP_RECURSIVE: ${UPSTREAM_REAL_IP_RECURSIVE:-off}
+      PROXY_READ_TIMEOUT: ${PROXY_READ_TIMEOUT:-120}
+      CLIENT_MAX_BODY_SIZE: ${CLIENT_MAX_BODY_SIZE:-50m}
+    volumes:
+      # - ./custom_apps:/home/frappe/frappe-bench/apps/custom_apps:cached
+      - sites-dev:/home/frappe/frappe-bench/sites
+      - apps-dev:/home/frappe/frappe-bench/apps
+      - assets-dev:/home/frappe/frappe-bench/sites/assets
+    depends_on:
+      - backend
+      - websocket
+    ports:
+      - "8081:8080"
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+  websocket:
+    <<: [*depends_on_configurator, *customizable_image]
+    platform: linux/amd64
+    container_name: frappe-dev-websocket
+    command:
+      - node
+      - /home/frappe/frappe-bench/apps/frappe/socketio.js
+    volumes:
+      # - ./custom_apps:/home/frappe/frappe-bench/apps/custom_apps:cached
+      - sites-dev:/home/frappe/frappe-bench/sites
+      - apps-dev:/home/frappe/frappe-bench/apps
+      - assets-dev:/home/frappe/frappe-bench/sites/assets
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+  queue-short:
+    <<: *backend_defaults
+    platform: linux/amd64
+    container_name: frappe-dev-queue-short
+    command: bench worker --queue short,default
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+  queue-long:
+    <<: *backend_defaults
+    platform: linux/amd64
+    container_name: frappe-dev-queue-long
+    command: bench worker --queue long,default,short
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+  scheduler:
+    <<: *backend_defaults
+    platform: linux/amd64
+    container_name: frappe-dev-scheduler
+    command: bench schedule
+    networks:
+      - frappe_docker_default
+      - frappe_docker_frappe_network
+
+# 开发环境 volumes
+volumes:
+  sites-dev:
+  apps-dev:
+  assets-dev:
+
+# 连接到生产环境的网络
+networks:
+  frappe_docker_default:
+    external: true
+  frappe_docker_frappe_network:
+    external: true

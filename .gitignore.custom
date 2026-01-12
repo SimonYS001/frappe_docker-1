@@ -1,0 +1,38 @@
+# 开发环境相关
+.env.dev
+.env.custom
+compose.custom.yaml
+
+# 自定义应用（如果有独立 Git 仓库）
+# custom_apps/*
+# !custom_apps/README.md
+
+# IDE 配置
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+
+# 日志
+*.log
+logs/
+
+# 临时文件
+*.tmp
+.DS_Store
+
+# Docker
+.docker/
+
+# 备份文件
+*.backup
+*.bak
